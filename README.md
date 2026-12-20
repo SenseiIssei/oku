@@ -11,7 +11,21 @@ Open <https://senseiissei.github.io/oku/> on your phone, pick a product and tap 
 - **Catalog** of everyday furniture and appliances with real dimensions (sofa, bed 140 × 200, 65" TV, fridge, bookcase ...).
 - **Your own dimensions:** type in width, depth and height from any shop page and get a box or cylinder of exactly that size in your room. The quickest way to answer "does it fit?".
 - **Your own 3D model:** load any `.glb` file, enter one real measurement (for example a height of 80 cm), and Oku scales the model to exactly that size before it goes into AR.
+- **Recognize (Roboflow):** take a photo of a piece of furniture. A Roboflow workflow finds sofas, chairs, tables, beds, TVs, fridges, plants and more, and Oku opens the matching catalog product at real size.
+- **Measure live (Android):** point the camera at a piece of furniture and tap *Measure*. Oku uses the phone's calibrated camera (the projection matrix built from its intrinsics), the ARCore floor and, where available, the ARCore depth map to turn the detected box into width, depth and height in centimeters, then puts a box of that size into your room.
+- **iPhone app** (`ios/`): the same measuring with ARKit and the LiDAR depth sensor, which Safari does not expose to web pages.
 - Floor and wall placement, size labels in the 3D preview, works offline after the first visit, installable to the home screen.
+
+## Recognition and measuring
+
+```
+camera frame (640 px JPEG)
+  -> https://senseiissei.dev/oku/api/detect   (nginx adds the Roboflow key, rate limited)
+  -> Roboflow workflow "oku-furniture": pretrained RF-DETR (COCO), 17 furniture and appliance classes
+  -> boxes in pixels -> catalog match via the "coco" field in catalog.json
+```
+
+The Roboflow key never ships in the apps. For measuring, each pixel of the box becomes a ray through the calibrated camera. With a depth map, the points inside the box are lifted into the room, the floor and the wall behind are dropped, and the smallest rectangle around the rest gives the footprint, the highest point the height. Without depth, the bottom corners are intersected with the floor plane. `node tools/test-measure.mjs` checks this against synthetic scenes with known sizes: with depth, width and height come out within 4 %. When the back side of an object was not visible, the depth is marked as estimated.
 
 ## Install
 
@@ -43,6 +57,7 @@ glTF models are defined in meters. Oku never lets the AR viewer scale them:
 node tools/build-models.mjs   # regenerate models/, thumbs/ and catalog.json
 node tools/make-icons.mjs     # regenerate icons/
 python -m http.server 8765    # then open http://localhost:8765
+node tools/test-measure.mjs   # check the measuring geometry
 ```
 
 AR needs HTTPS and a real phone, so test AR on the GitHub Pages URL. To add a product, add an entry with its parts in `tools/build-models.mjs` and run the script.
@@ -51,13 +66,12 @@ When you change files, bump `VERSION` in `sw.js` so installed apps pick up the u
 
 ## Roadmap
 
-- **Measure from a photo (Roboflow):** take a photo of a piece of furniture next to a sheet of A4 paper or a bank card. A Roboflow object detection model finds both, the known size of the reference gives the scale, and Oku fills in the dimensions and shows the box in AR.
-- **Recognize a product (Roboflow):** point the camera at a product or a shop photo, a classification model picks the category and opens the closest catalog item.
+- Train a dedicated Roboflow model on furniture photos (more classes than COCO, e.g. shelves, wardrobes, washing machines) and swap it into the workflow.
 - Share links for custom sizes, more catalog items, real textures.
 
 ## Deutsch
 
-Oku stellt Möbel und Geräte per AR in echter Größe in deinen Raum. Link auf dem Handy öffnen, Produkt wählen, **In deinem Raum ansehen** tippen. Eigene Maße aus jedem Shop eintippen oder ein eigenes `.glb`-Modell laden, das auf eine echte Maßangabe skaliert wird. Installieren: iPhone über Safari → Teilen → Zum Home-Bildschirm, Android über Chrome → App installieren.
+Oku stellt Möbel und Geräte per AR in echter Größe in deinen Raum. Link auf dem Handy öffnen, Produkt wählen, **In deinem Raum ansehen** tippen. Eigene Maße aus jedem Shop eintippen oder ein eigenes `.glb`-Modell laden, das auf eine echte Maßangabe skaliert wird. Per Foto erkennt Oku Möbel (Roboflow) und zeigt das passende Produkt, auf Android misst Oku live mit der kalibrierten Kamera und der Tiefe, auf dem iPhone die Oku-App mit LiDAR. Installieren: iPhone über Safari → Teilen → Zum Home-Bildschirm, Android über Chrome → App installieren.
 
 ## License
 

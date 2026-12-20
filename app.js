@@ -15,6 +15,14 @@ const T = de ? {} : {
   arHint: 'Move the phone slowly over the floor until the object appears. It stays in place and keeps its real size.',
   wallHint: 'Point the phone at a wall, the object sticks to it.',
   badGlb: 'This file could not be read as GLB.',
+  scanTitle: 'Recognize and measure', scanHint: 'Take a photo of a piece of furniture: Oku recognizes it and shows the matching product at real size.',
+  photo: 'Take photo', measureLive: 'Measure live', measureNow: 'Measure',
+  measureNote: 'Live measuring uses the camera calibration and depth (Android with ARCore). On iPhone, the Oku app measures.',
+  scanResult: 'Recognized', working: 'Recognizing …', noHit: 'Nothing recognized. Try again with the whole piece in the picture, or enter the size yourself.',
+  rate: 'Too many requests, please wait a minute.', netErr: 'Recognition is not reachable right now.',
+  viewProduct: 'View', asBox: 'View as box in AR', enterSize: 'Enter size yourself', depthGuess: 'Depth estimated, the back side was not visible.',
+  measured: 'measured with the camera', similar: 'Similar product',
+  xrFloor: 'Move the phone slowly over the floor …', xrReady: 'Point at the piece of furniture and tap Measure.', xrBusy: 'Measuring …', xrNoDepth: 'No depth sensor: width and height come from the floor plane.',
 };
 const D = {
   width: 'Breite', depth: 'Tiefe', height: 'Höhe',
@@ -24,6 +32,16 @@ const D = {
   arHint: 'Handy langsam über den Boden bewegen, bis das Objekt erscheint. Es bleibt stehen und behält seine echte Größe.',
   wallHint: 'Handy auf eine Wand richten, das Objekt haftet daran.',
   badGlb: 'Diese Datei ließ sich nicht als GLB lesen.',
+  working: 'Erkenne …', noHit: 'Nichts erkannt. Versuch es noch mal mit dem ganzen Möbelstück im Bild, oder trag die Maße selbst ein.',
+  rate: 'Zu viele Anfragen, bitte eine Minute warten.', netErr: 'Die Erkennung ist gerade nicht erreichbar.',
+  viewProduct: 'Ansehen', asBox: 'Als Box in AR ansehen', enterSize: 'Maße selbst eintragen', depthGuess: 'Tiefe geschätzt, die Rückseite war nicht zu sehen.',
+  measured: 'mit der Kamera gemessen', similar: 'Ähnliches Produkt',
+  xrFloor: 'Handy langsam über den Boden bewegen …', xrReady: 'Auf das Möbelstück richten und Messen tippen.', xrBusy: 'Messe …', xrNoDepth: 'Kein Tiefensensor: Breite und Höhe kommen aus der Bodenebene.',
+};
+const CLASS_DE = {
+  couch: 'Sofa', chair: 'Sessel oder Stuhl', bed: 'Bett', 'dining table': 'Tisch', tv: 'Fernseher',
+  refrigerator: 'Kühlschrank', 'potted plant': 'Pflanze', oven: 'Ofen', microwave: 'Mikrowelle', sink: 'Spüle',
+  toilet: 'Toilette', bench: 'Bank', laptop: 'Laptop', book: 'Buch', clock: 'Uhr', vase: 'Vase', suitcase: 'Koffer',
 };
 const t = (k) => T[k] ?? D[k] ?? k;
 const lang = de ? 'de' : 'en';
@@ -186,6 +204,134 @@ $('#glbForm').addEventListener('submit', async (e) => {
     return false;
   });
 });
+
+// ---- recognize (photo) and measure (live, Android)
+const scanDlg = $('#scan');
+let shotUrl = null;
+const className = (c) => (de ? CLASS_DE[c] || c : c);
+const productFor = (cls) => catalog.find((p) => p.coco?.includes(cls));
+
+function openBox(w, d, h, placement = 'floor') {
+  const f = $('#boxForm');
+  f.w.value = Math.round(w); f.d.value = Math.round(d); f.h.value = Math.round(h);
+  f.placement.value = placement;
+  f.requestSubmit();
+}
+
+function hitCard(p) {
+  const card = document.createElement('div');
+  card.className = 'hit';
+  const head = document.createElement('strong');
+  head.textContent = `${className(p.class)} · ${Math.round(p.confidence * 100)} %`;
+  card.append(head);
+  const row = document.createElement('div');
+  row.className = 'row';
+  const btn = (label, fn, alt) => {
+    const b = document.createElement('button');
+    b.className = alt ? 'btn alt' : 'btn';
+    b.type = 'button';
+    b.textContent = label;
+    b.onclick = () => { closeScan(); fn(); };
+    row.append(b);
+  };
+  if (p.dims) {
+    const dl = document.createElement('div');
+    dl.className = 'dims';
+    dl.textContent = `${t('width')[0]} ${cmStr(p.dims.w)} · ${t('depth')[0]} ${cmStr(p.dims.d)} · ${t('height')[0]} ${cmStr(p.dims.h)}`;
+    card.append(dl);
+    if (p.dims.depthGuess) {
+      const n = document.createElement('div');
+      n.className = 'note';
+      n.textContent = t('depthGuess');
+      card.append(n);
+    }
+    btn(t('asBox'), () => openBox(p.dims.w, p.dims.d, p.dims.h));
+  }
+  const prod = productFor(p.class);
+  if (prod) {
+    btn(`${p.dims ? t('similar') : t('viewProduct')}: ${prod.name[lang]}`, () => openProduct(prod), !!p.dims);
+  } else if (!p.dims) {
+    btn(t('enterSize'), () => $('#custom').scrollIntoView({ behavior: 'smooth' }), true);
+  }
+  card.append(row);
+  return card;
+}
+
+// shot: { url, w, h, predictions, sub } with predictions in pixels of the w x h image
+function showScan(shot) {
+  if (shotUrl) URL.revokeObjectURL(shotUrl);
+  shotUrl = shot.url;
+  $('#shotImg').src = shot.url;
+  $('#shot').style.setProperty('--ar', `${shot.w} / ${shot.h}`);
+  $('#scanSub').textContent = shot.sub || '';
+  const boxes = $('#boxes'), hits = $('#hits');
+  boxes.replaceChildren();
+  hits.replaceChildren();
+  if (!shot.predictions.length) {
+    const p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = t('noHit');
+    hits.append(p);
+  }
+  const select = (i) => {
+    for (const [j, b] of [...boxes.children].entries()) b.setAttribute('aria-pressed', i === j);
+    hits.replaceChildren(hitCard(shot.predictions[i]));
+  };
+  shot.predictions.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.className = 'box';
+    b.style.left = `${((p.x - p.width / 2) / shot.w) * 100}%`;
+    b.style.top = `${((p.y - p.height / 2) / shot.h) * 100}%`;
+    b.style.width = `${(p.width / shot.w) * 100}%`;
+    b.style.height = `${(p.height / shot.h) * 100}%`;
+    b.innerHTML = '<span></span>';
+    b.firstChild.textContent = className(p.class);
+    if (p.x / shot.w > 0.6) b.classList.add('right'); // keep the label inside the picture
+    b.onclick = () => select(i);
+    boxes.append(b);
+  });
+  if (shot.predictions.length) select(0);
+  if (!scanDlg.open) scanDlg.showModal();
+}
+
+function closeScan() {
+  if (scanDlg.open) scanDlg.close();
+  if (shotUrl) { URL.revokeObjectURL(shotUrl); shotUrl = null; }
+  $('#shotImg').removeAttribute('src');
+}
+$('#scanClose').onclick = closeScan;
+scanDlg.addEventListener('close', () => { if (shotUrl) closeScan(); });
+
+const errText = (e) => (e.message === 'rate' ? t('rate') : t('netErr'));
+
+$('#photo').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const label = $('#photo').previousElementSibling, old = label.textContent;
+  label.textContent = t('working');
+  try {
+    const { toJpeg, detect } = await import('./detect.js');
+    const img = await toJpeg(file);
+    const r = await detect(img.b64);
+    showScan({ url: URL.createObjectURL(img.blob), w: r.width, h: r.height, predictions: r.predictions });
+  } catch (err) {
+    alert(errText(err));
+  } finally {
+    label.textContent = old;
+  }
+});
+
+// Live measuring needs WebXR AR (Chrome on Android with ARCore). Safari on iPhone has none.
+navigator.xr?.isSessionSupported('immersive-ar').then((ok) => {
+  if (!ok) return;
+  $('#measureBtn').hidden = false;
+  $('#measureNote').hidden = false;
+}).catch(() => {});
+$('#measureBtn').onclick = async () => {
+  const m = await import('./measure.js');
+  m.startMeasure({ t, showScan, onError: (err) => alert(errText(err)) });
+};
 
 // ---- start
 fetch('catalog.json').then((r) => r.json()).then((c) => {

@@ -188,6 +188,15 @@ function thumb(parts) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${(x0 - pad).toFixed(1)} ${(y0 - pad).toFixed(1)} ${(x1 - x0 + 2 * pad).toFixed(1)} ${(y1 - y0 + 2 * pad).toFixed(1)}" stroke="#00000014" stroke-width="0.4" stroke-linejoin="round">${polys.join('')}</svg>`;
 }
 
+// Which classes of the Roboflow workflow "oku-furniture" (pretrained COCO) point to which product.
+// The first product listing a class is the default match for it.
+const COCO = {
+  'sofa-3': ['couch'], armchair: ['chair', 'couch'], 'dining-table': ['dining table'],
+  'coffee-table': ['dining table'], desk: ['dining table', 'laptop'], bookcase: ['book'],
+  'bed-140': ['bed'], 'tv-65': ['tv'], fridge: ['refrigerator'], plant: ['potted plant', 'vase'],
+};
+const partsOut = [];
+
 mkdirSync(join(root, 'models'), { recursive: true });
 mkdirSync(join(root, 'thumbs'), { recursive: true });
 const catalog = [];
@@ -200,7 +209,13 @@ for (const p of products) {
   writeFileSync(join(root, 'thumbs', `${p.id}.svg`), thumb(p.parts));
   const { mn, mx } = bounds(p.parts);
   const dims = [mx[0] - mn[0], mx[2] - mn[2], mx[1] - mn[1]].map((v) => Math.round(v * 10) / 10);
-  catalog.push({ id: p.id, cat: p.cat, name: p.name, w: dims[0], d: dims[1], h: dims[2], placement: p.placement || 'floor' });
+  catalog.push({
+    id: p.id, cat: p.cat, name: p.name, w: dims[0], d: dims[1], h: dims[2],
+    placement: p.placement || 'floor', coco: COCO[p.id] || [],
+  });
+  partsOut.push({ id: p.id, parts: p.parts.map(({ shape, mat, size, pos }) => ({ shape, mat, size, pos })) });
   console.log(`${p.id.padEnd(14)} ${dims.join(' x ')} cm  ${glb.byteLength} B`);
 }
 writeFileSync(join(root, 'catalog.json'), JSON.stringify(catalog, null, 1) + '\n');
+// Same parts for the iPhone app, which builds the models natively (sizes in cm, pos = bottom center).
+writeFileSync(join(root, 'catalog-parts.json'), JSON.stringify({ materials: M, products: partsOut }) + '\n');

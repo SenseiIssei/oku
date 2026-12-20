@@ -21,6 +21,16 @@
 </header>
 
 <main>
+  <section class="panel scanp">
+    <h2 data-t="scanTitle">Erkennen und messen</h2>
+    <p class="hint" data-t="scanHint">Fotografiere ein Möbelstück: Oku erkennt es und zeigt das passende Produkt in echter Größe.</p>
+    <div class="row">
+      <label class="btn"><span data-t="photo">Foto aufnehmen</span><input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
+      <button class="btn alt" id="measureBtn" type="button" hidden data-t="measureLive">Live messen</button>
+    </div>
+    <p class="hint small" id="measureNote" hidden data-t="measureNote">Live messen nutzt die Kalibrierung und die Tiefe der Kamera (Android mit ARCore). Auf dem iPhone misst die Oku-App.</p>
+  </section>
+
   <nav class="chips" id="chips" aria-label="Kategorien"></nav>
   <section class="grid" id="grid" aria-live="polite"></section>
 
@@ -67,6 +77,20 @@
     <p class="vhint" id="vhint"></p>
   </div>
 </dialog>
+
+<dialog id="scan">
+  <div class="vbar">
+    <button class="icon" id="scanClose" aria-label="Schließen">✕</button>
+    <div class="vtitle"><strong data-t="scanResult">Erkannt</strong><span id="scanSub"></span></div>
+  </div>
+  <div class="shot" id="shot"><img id="shotImg" alt=""><div id="boxes"></div></div>
+  <div class="hits" id="hits"></div>
+</dialog>
+
+<div id="xrOverlay" hidden>
+  <div class="xrbar"><button class="icon" id="xrClose" aria-label="Schließen">✕</button><span id="xrMsg"></span></div>
+  <div class="xrfoot"><button class="btn ar" id="xrShot" data-t="measureNow">Messen</button></div>
+</div>
 
 <template id="mvTpl">
   <model-viewer ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" camera-controls camera-orbit="-28deg 72deg auto"

@@ -9,7 +9,10 @@
   "w": 220,
   "d": 95,
   "h": 85,
-  "placement": "floor"
+  "placement": "floor",
+  "coco": [
+   "couch"
+  ]
  },
  {
   "id": "armchair",
@@ -21,7 +24,11 @@
   "w": 90,
   "d": 95,
   "h": 85,
-  "placement": "floor"
+  "placement": "floor",
+  "coco": [
+   "chair",
+   "couch"
+  ]
  },
  {
   "id": "coffee-table",
@@ -33,7 +40,10 @@
   "w": 110,
   "d": 60,
   "h": 45,
-  "placement": "floor"
+  "placement": "floor",
+  "coco": [
+   "dining table"
+  ]
  },
  {
   "id": "dining-table",
@@ -45,7 +55,10 @@
   "w": 160,
   "d": 90,
   "h": 75,
-  "placement": "floor"
+  "placement": "floor",
+  "coco": [
+   "dining table"
+  ]
  },
  {
   "id": "desk",
@@ -57,7 +70,11 @@
   "w": 140,
   "d": 70,
   "h": 75,
-  "placement": "floor"
+  "placement": "floor",
+  "coco": [
+   "dining table",
+   "laptop"
+  ]
  },
  {
   "id": "bookcase",
@@ -69,7 +86,10 @@
   "w": 80,
   "d": 28,
   "h": 202,
-  "placement": "floor"
+  "placement": "floor",
+  "coco": [
+   "book"
+  ]
  },
  {
   "id": "lowboard",
@@ -81,7 +101,8 @@
   "w": 180,
   "d": 40.5,
   "h": 45,
-  "placement": "floor"
+  "placement": "floor",
+  "coco": []
  },
  {
   "id": "tv-65",
@@ -93,7 +114,10 @@
   "w": 145,
   "d": 3.2,
   "h": 84,
-  "placement": "wall"
+  "placement": "wall",
+  "coco": [
+   "tv"
+  ]
  },
  {
   "id": "bed-140",
@@ -105,7 +129,10 @@
   "w": 150,
   "d": 210,
   "h": 95,
-  "placement": "floor"
+  "placement": "floor",
+  "coco": [
+   "bed"
+  ]
  },
  {
   "id": "fridge",
@@ -117,7 +144,10 @@
   "w": 60,
   "d": 67.3,
   "h": 185,
-  "placement": "floor"
+  "placement": "floor",
+  "coco": [
+   "refrigerator"
+  ]
  },
  {
   "id": "washer",
@@ -129,7 +159,8 @@
   "w": 60,
   "d": 61.5,
   "h": 85,
-  "placement": "floor"
+  "placement": "floor",
+  "coco": []
  },
  {
   "id": "plant",
@@ -141,7 +172,11 @@
   "w": 60,
   "d": 60,
   "h": 130,
-  "placement": "floor"
+  "placement": "floor",
+  "coco": [
+   "potted plant",
+   "vase"
+  ]
  },
  {
   "id": "rug-200",
@@ -153,6 +188,7 @@
   "w": 200,
   "d": 300,
   "h": 1,
-  "placement": "floor"
+  "placement": "floor",
+  "coco": []
  }
 ]

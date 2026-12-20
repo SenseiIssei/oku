@@ -1,6 +1,6 @@
 // Offline cache. Bump VERSION when files change, old caches are dropped on activate.
-const VERSION = 'oku-1';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'glb.js', 'catalog.json', 'manifest.webmanifest', 'icons/icon.svg'];
+const VERSION = 'oku-2';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'glb.js', 'detect.js', 'catalog.json', 'manifest.webmanifest', 'icons/icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
