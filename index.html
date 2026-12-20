@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oku</title>
+<meta name="description" content="Möbel und Geräte in echter Größe per AR in deinen Raum stellen.">
+<meta name="theme-color" content="#f4efe7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Oku">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="icons/icon.svg" alt="" width="32" height="32"><span>Oku</span></div>
+  <p class="tag" data-t="tagline">Stell es in deinen Raum. In echter Größe.</p>
+</header>
+
+<main>
+  <nav class="chips" id="chips" aria-label="Kategorien"></nav>
+  <section class="grid" id="grid" aria-live="polite"></section>
+
+  <section class="panel" id="custom">
+    <h2 data-t="customTitle">Eigene Maße</h2>
+    <p class="hint" data-t="customHint">Gib die Maße aus dem Shop ein und sieh, ob es passt.</p>
+    <form id="boxForm" class="form">
+      <label><span data-t="width">Breite</span><input name="w" type="number" inputmode="decimal" min="1" max="2000" step="0.1" value="120" required><i>cm</i></label>
+      <label><span data-t="depth">Tiefe</span><input name="d" type="number" inputmode="decimal" min="0.5" max="2000" step="0.1" value="60" required><i>cm</i></label>
+      <label><span data-t="height">Höhe</span><input name="h" type="number" inputmode="decimal" min="0.5" max="1000" step="0.1" value="75" required><i>cm</i></label>
+      <label><span data-t="shape">Form</span><select name="shape"><option value="box" data-t="shapeBox">Quader</option><option value="cyl" data-t="shapeCyl">Zylinder</option></select></label>
+      <label><span data-t="place">Platz</span><select name="placement"><option value="floor" data-t="floor">Boden</option><option value="wall" data-t="wall">Wand</option></select></label>
+      <label><span data-t="color">Farbe</span><input name="color" type="color" value="#c49a6c"></label>
+      <button class="btn" type="submit" data-t="show">Ansehen</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2 data-t="ownTitle">Eigenes 3D-Modell</h2>
+    <p class="hint" data-t="ownHint">Lade eine .glb-Datei und gib eine echte Maßangabe ein. Oku skaliert das Modell auf genau diese Größe.</p>
+    <form id="glbForm" class="form">
+      <label class="wide"><span data-t="file">Datei</span><input name="file" type="file" accept=".glb,model/gltf-binary" required></label>
+      <label><span data-t="axis">Maß</span><select name="axis"><option value="h" data-t="height">Höhe</option><option value="w" data-t="width">Breite</option><option value="d" data-t="depth">Tiefe</option></select></label>
+      <label><span data-t="value">Wert</span><input name="v" type="number" inputmode="decimal" min="0.5" max="5000" step="0.1" value="80" required><i>cm</i></label>
+      <label><span data-t="place">Platz</span><select name="placement"><option value="floor" data-t="floor">Boden</option><option value="wall" data-t="wall">Wand</option></select></label>
+      <button class="btn" type="submit" data-t="show">Ansehen</button>
+    </form>
+  </section>
+
+  <footer class="foot">
+    <p data-t="install">Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) oder „App installieren“ (Android) wird Oku zur App.</p>
+    <p><a href="https://github.com/SenseiIssei/oku">GitHub</a> · MIT</p>
+  </footer>
+</main>
+
+<dialog id="viewer">
+  <div class="vbar">
+    <button class="icon" id="close" aria-label="Schließen">✕</button>
+    <div class="vtitle"><strong id="vname"></strong><span id="vdims"></span></div>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="vfoot">
+    <button class="btn ar" id="arBtn" hidden data-t="ar">In deinem Raum ansehen</button>
+    <p class="vhint" id="vhint"></p>
+  </div>
+</dialog>
+
+<template id="mvTpl">
+  <model-viewer ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" camera-controls camera-orbit="-28deg 72deg auto"
+    touch-action="pan-y" shadow-intensity="1" shadow-softness="0.8" exposure="1.05"
+    environment-image="neutral" interaction-prompt="none" loading="eager" reveal="auto">
+    <span slot="ar-button" hidden></span>
+    <button slot="hotspot-w" class="dim" data-position="0 0 0" data-normal="0 1 0"></button>
+    <button slot="hotspot-h" class="dim" data-position="0 0 0" data-normal="1 0 0"></button>
+    <button slot="hotspot-d" class="dim" data-position="0 0 0" data-normal="1 0 0"></button>
+    <div class="progress" slot="progress-bar"><span></span></div>
+  </model-viewer>
+</template>
+</body>
+</html>

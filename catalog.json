@@ -1,0 +1,158 @@
+[
+ {
+  "id": "sofa-3",
+  "cat": "sofa",
+  "name": {
+   "de": "Sofa, 3-Sitzer",
+   "en": "Sofa, 3 seats"
+  },
+  "w": 220,
+  "d": 95,
+  "h": 85,
+  "placement": "floor"
+ },
+ {
+  "id": "armchair",
+  "cat": "sofa",
+  "name": {
+   "de": "Sessel",
+   "en": "Armchair"
+  },
+  "w": 90,
+  "d": 95,
+  "h": 85,
+  "placement": "floor"
+ },
+ {
+  "id": "coffee-table",
+  "cat": "table",
+  "name": {
+   "de": "Couchtisch",
+   "en": "Coffee table"
+  },
+  "w": 110,
+  "d": 60,
+  "h": 45,
+  "placement": "floor"
+ },
+ {
+  "id": "dining-table",
+  "cat": "table",
+  "name": {
+   "de": "Esstisch",
+   "en": "Dining table"
+  },
+  "w": 160,
+  "d": 90,
+  "h": 75,
+  "placement": "floor"
+ },
+ {
+  "id": "desk",
+  "cat": "table",
+  "name": {
+   "de": "Schreibtisch",
+   "en": "Desk"
+  },
+  "w": 140,
+  "d": 70,
+  "h": 75,
+  "placement": "floor"
+ },
+ {
+  "id": "bookcase",
+  "cat": "storage",
+  "name": {
+   "de": "Bücherregal",
+   "en": "Bookcase"
+  },
+  "w": 80,
+  "d": 28,
+  "h": 202,
+  "placement": "floor"
+ },
+ {
+  "id": "lowboard",
+  "cat": "storage",
+  "name": {
+   "de": "TV-Lowboard",
+   "en": "TV stand"
+  },
+  "w": 180,
+  "d": 40.5,
+  "h": 45,
+  "placement": "floor"
+ },
+ {
+  "id": "tv-65",
+  "cat": "tech",
+  "name": {
+   "de": "Fernseher 65 Zoll",
+   "en": "TV 65 inch"
+  },
+  "w": 145,
+  "d": 3.2,
+  "h": 84,
+  "placement": "wall"
+ },
+ {
+  "id": "bed-140",
+  "cat": "bed",
+  "name": {
+   "de": "Bett 140 × 200",
+   "en": "Bed 140 × 200"
+  },
+  "w": 150,
+  "d": 210,
+  "h": 95,
+  "placement": "floor"
+ },
+ {
+  "id": "fridge",
+  "cat": "tech",
+  "name": {
+   "de": "Kühlschrank",
+   "en": "Fridge"
+  },
+  "w": 60,
+  "d": 67.3,
+  "h": 185,
+  "placement": "floor"
+ },
+ {
+  "id": "washer",
+  "cat": "tech",
+  "name": {
+   "de": "Waschmaschine",
+   "en": "Washing machine"
+  },
+  "w": 60,
+  "d": 61.5,
+  "h": 85,
+  "placement": "floor"
+ },
+ {
+  "id": "plant",
+  "cat": "deco",
+  "name": {
+   "de": "Zimmerpflanze",
+   "en": "House plant"
+  },
+  "w": 60,
+  "d": 60,
+  "h": 130,
+  "placement": "floor"
+ },
+ {
+  "id": "rug-200",
+  "cat": "deco",
+  "name": {
+   "de": "Teppich 200 × 300",
+   "en": "Rug 200 × 300"
+  },
+  "w": 200,
+  "d": 300,
+  "h": 1,
+  "placement": "floor"
+ }
+]
