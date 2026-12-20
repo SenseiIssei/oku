@@ -1,0 +1,142 @@
+name: iOS
+
+# Public repo, so GitHub's macOS runners cost nothing. Pushes that touch the
+# iPhone app compile it unsigned; the signed TestFlight build only runs when
+# started by hand. Same pipeline as devpanel-ios: XcodeGen, cloud-managed
+# signing with the App Store Connect API key, upload with altool. No Mac anywhere.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - "catalog.json"
+      - "catalog-parts.json"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - "catalog.json"
+      - "catalog-parts.json"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: "check = compile only, testflight = sign and upload"
+        type: choice
+        options: [check, testflight]
+        default: check
+
+concurrency:
+  group: ios-${{ github.ref }}-${{ inputs.lane || 'check' }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: ios
+
+jobs:
+  check:
+    name: Compile (unsigned)
+    if: github.event_name != 'workflow_dispatch' || inputs.lane == 'check'
+    runs-on: macos-26
+    # A hung xcodebuild once ate six hours of runner time elsewhere.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Use the newest Xcode on the runner
+        run: |
+          set -euo pipefail
+          NEWEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$NEWEST"
+          xcodebuild -version
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -project Oku.xcodeproj -scheme Oku \
+            -destination 'generic/platform=iOS' -configuration Release \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" PROVISIONING_PROFILE_SPECIFIER="" \
+            build | { command -v xcbeautify >/dev/null && xcbeautify --renderer github-actions || cat; }
+
+  testflight:
+    name: TestFlight
+    if: github.event_name == 'workflow_dispatch' && inputs.lane == 'testflight'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Use the newest Xcode on the runner
+        run: |
+          set -euo pipefail
+          NEWEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$NEWEST"
+          VERSION=$(xcodebuild -version | awk 'NR==1{print $2}')
+          echo "Xcode $VERSION"
+          if [ "${VERSION%%.*}" -lt 26 ]; then
+            echo "::error::App Store Connect wants the iOS 26 SDK, which means Xcode 26 or later."
+            exit 1
+          fi
+      - name: Check the secrets are there
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=""
+          [ -n "$ASC_KEY_ID" ] || missing="$missing ASC_KEY_ID"
+          [ -n "$ASC_ISSUER_ID" ] || missing="$missing ASC_ISSUER_ID"
+          [ -n "$ASC_KEY_P8" ] || missing="$missing ASC_KEY_P8"
+          if [ -n "$missing" ]; then echo "::error::Missing secrets:$missing"; exit 1; fi
+      # altool looks in this folder by name; xcodebuild gets the path directly.
+      - name: Write App Store Connect key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          echo "ASC_KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      # Cloud-managed signing: with the API key and -allowProvisioningUpdates,
+      # Xcode creates or fetches the certificate and the profile itself.
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild -project Oku.xcodeproj -scheme Oku \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/Oku.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            archive | { command -v xcbeautify >/dev/null && xcbeautify --renderer github-actions || cat; }
+      - name: Export IPA
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath build/Oku.xcarchive \
+            -exportOptionsPlist ci/ExportOptions.plist \
+            -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          ls -la build/export
+      - name: Upload to TestFlight
+        run: |
+          set -euo pipefail
+          IPA=$(ls build/export/*.ipa | head -1)
+          test -n "$IPA" || { echo "::error::the export produced no ipa"; exit 1; }
+          xcrun altool --upload-app -f "$IPA" -t ios \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+      - name: Remove the key
+        if: always()
+        run: rm -rf ~/.appstoreconnect/private_keys
